@@ -141,8 +141,14 @@ class PerMessageDeflate(Extension):
             elif bit.startswith("server_no_context_takeover"):
                 self.server_no_context_takeover = True
             elif bit.startswith("client_max_window_bits"):
+                if "=" not in bit:
+                    msg = f"Invalid client_max_window_bits parameter: {bit!r}"
+                    raise ValueError(msg)
                 self.client_max_window_bits = int(bit.split("=", 1)[1].strip())
             elif bit.startswith("server_max_window_bits"):
+                if "=" not in bit:
+                    msg = f"Invalid server_max_window_bits parameter: {bit!r}"
+                    raise ValueError(msg)
                 self.server_max_window_bits = int(bit.split("=", 1)[1].strip())
 
         self._enabled = True
@@ -171,7 +177,10 @@ class PerMessageDeflate(Extension):
         return client_max_window_bits, server_max_window_bits
 
     def accept(self, offer: str) -> bool | None | str:
-        client_max_window_bits, server_max_window_bits = self._parse_params(offer)
+        try:
+            client_max_window_bits, server_max_window_bits = self._parse_params(offer)
+        except ValueError:
+            return None
 
         parameters = []
 
